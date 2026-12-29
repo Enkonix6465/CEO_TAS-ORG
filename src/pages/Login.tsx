@@ -1,33 +1,37 @@
 import { LoginForm } from "../components/login-form";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useThemeStore } from "../store/themeStore";
 
 export default function LoginPage() {
   const { theme } = useThemeStore();
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
+  const cursorRef = useRef<HTMLDivElement | null>(null);
+  const mousePosRef = useRef({ x: -100, y: -100 });
+  const rafIdRef = useRef<number | null>(null);
+  const lastTrailTimeRef = useRef(0);
   const [trails, setTrails] = useState<Array<{ x: number; y: number; id: number }>>([]);
   const [clickEffects, setClickEffects] = useState<Array<{ x: number; y: number; id: number }>>([]);
   const [hoverEffects, setHoverEffects] = useState<Array<{ x: number; y: number; id: number }>>([]);
-  const [particleEffects, setParticleEffects] = useState<Array<{ x: number; y: number; id: number; vx: number; vy: number }>>([]);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setCursorPos({ x: e.clientX, y: e.clientY });
-      
-      // Enhanced trail effect with varying sizes
-      const newTrail = { x: e.clientX, y: e.clientY, id: Date.now() };
-      setTrails(prev => [...prev.slice(-8), newTrail]);
+    const updateCursorTransform = () => {
+      if (cursorRef.current) {
+        const { x, y } = mousePosRef.current;
+        cursorRef.current.style.transform = `translate3d(${x - 10}px, ${y - 10}px, 0)`;
+      }
+      rafIdRef.current = null;
+    };
 
-      // Random hover particles
-      if (Math.random() < 0.08) {
-        const particle = {
-          x: e.clientX + (Math.random() - 0.5) * 30,
-          y: e.clientY + (Math.random() - 0.5) * 30,
-          id: Date.now() + Math.random(),
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: (Math.random() - 0.5) * 1.5
-        };
-        setParticleEffects(prev => [...prev.slice(-10), particle]);
+    const handleMouseMove = (e: MouseEvent) => {
+      mousePosRef.current = { x: e.clientX, y: e.clientY };
+
+      if (rafIdRef.current === null) {
+        rafIdRef.current = requestAnimationFrame(updateCursorTransform);
+      }
+
+      const now = performance.now();
+      if (now - lastTrailTimeRef.current >= 45) {
+        lastTrailTimeRef.current = now;
+        setTrails(prev => [...prev.slice(-5), { x: e.clientX, y: e.clientY, id: now }]);
       }
     };
 
@@ -57,12 +61,14 @@ export default function LoginPage() {
 
     const hoverCleanup = setInterval(() => {
       setHoverEffects(prev => prev.filter(effect => Date.now() - effect.id < 800));
-      setParticleEffects(prev => prev.filter(effect => Date.now() - effect.id < 1500));
     }, 100);
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
       clearInterval(hoverCleanup);
     };
   }, []);
@@ -106,13 +112,16 @@ export default function LoginPage() {
         <div className={`glass-wave glass-wave-3 ${theme === 'dark' ? 'dark' : ''}`}></div>
       </div>
 
-      {/* Enhanced Cursor with Glass Effect */}
-      <div 
+      {/* Enhanced Cursor with Glass Effect (GPU-accelerated via rAF, no React state lag) */}
+      <div
+        ref={cursorRef}
         className="cursor-liquid-glass"
-        style={{ 
-          left: cursorPos.x - 10, 
-          top: cursorPos.y - 10,
-          transform: `translate3d(0, 0, 0)`
+        style={{
+          left: 0,
+          top: 0,
+          transform: `translate3d(-100px, -100px, 0)`,
+          transition: "none",
+          willChange: "transform",
         }}
       />
 
@@ -126,20 +135,6 @@ export default function LoginPage() {
             top: trail.y - (2 + index * 0.3),
             opacity: (index + 1) / trails.length * 0.6,
             transform: `scale(${0.4 + (index + 1) / trails.length * 0.6})`
-          }}
-        />
-      ))}
-
-      {/* Glass Particle Effects */}
-      {particleEffects.map((particle, index) => (
-        <div
-          key={particle.id}
-          className="particle-glass-effect"
-          style={{
-            left: particle.x - 1.5,
-            top: particle.y - 1.5,
-            opacity: 0.7,
-            transform: `translate(${particle.vx * 8}px, ${particle.vy * 8}px) scale(${Math.random() * 0.6 + 0.4})`
           }}
         />
       ))}

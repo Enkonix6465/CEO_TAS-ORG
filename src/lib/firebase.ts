@@ -1,9 +1,10 @@
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAnalytics, type Analytics } from "firebase/analytics";
-import { getAuth, type Auth, createUserWithEmailAndPassword } from "firebase/auth";
+import { getAuth, type Auth, createUserWithEmailAndPassword, connectAuthEmulator } from "firebase/auth";
 import {
   getFirestore,
   type Firestore,
+  connectFirestoreEmulator,
   collection,
   query,
   where,
@@ -37,6 +38,11 @@ try {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   db = getFirestore(app);
+
+  if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === "true") {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  }
 
   // Initialize analytics with error handling
   try {

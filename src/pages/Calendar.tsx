@@ -39,7 +39,7 @@ const Calendar = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [viewMode, setViewMode] = useState("month"); // month, week, day, timeline
+  const [viewMode, setViewMode] = useState("day"); // month, week, day, timeline
   const [selectedProject, setSelectedProject] = useState("all");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -216,18 +216,18 @@ const Calendar = () => {
     }
   };
 
-  // Calendar date calculations based on view mode
+  // Calendar date calculations based on view mode (Monday-first to match Mon-Sun headers)
   const getCalendarDays = () => {
     if (viewMode === "day") {
       return [currentDate];
     } else if (viewMode === "week") {
-      const weekStart = startOfWeek(currentDate);
+      const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
       return eachDayOfInterval({ start: weekStart, end: addDays(weekStart, 6) });
     } else {
       const monthStart = startOfMonth(currentDate);
       const monthEnd = endOfMonth(currentDate);
-      const calendarStart = startOfWeek(monthStart);
-      const calendarEnd = endOfWeek(monthEnd);
+      const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
+      const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
       return eachDayOfInterval({ start: calendarStart, end: calendarEnd });
     }
   };
@@ -309,7 +309,7 @@ const Calendar = () => {
     if (viewMode === "day") {
       return format(currentDate, "EEEE, MMMM d, yyyy");
     } else if (viewMode === "week") {
-      const weekStart = startOfWeek(currentDate);
+      const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
       const weekEnd = addDays(weekStart, 6);
       return `${format(weekStart, "MMM d")} - ${format(weekEnd, "MMM d, yyyy")}`;
     } else {

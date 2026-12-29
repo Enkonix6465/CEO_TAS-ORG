@@ -7,7 +7,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { Button, message, Input } from "antd";
+import { Button, message } from "antd";
 
 type Employee = {
   id: string;
@@ -119,12 +119,15 @@ export default function TeamLeadAssignmentPage() {
       </h1>
 
       {/* Live Search Input */}
-      <Input
-        placeholder="Search by name, email or phone"
-        className="mb-4 max-w-md"
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-      />
+      <div className="mb-4 max-w-md">
+        <input
+          type="text"
+          placeholder="Search by name, email or phone"
+          className="w-full px-3.5 py-2 rounded-lg border border-gray-300 dark:border-purple-500/40 bg-white dark:bg-slate-800/90 text-gray-900 dark:text-purple-100 placeholder-gray-400 dark:placeholder-purple-300/60 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors shadow-sm"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
 
       {loading ? (
         <p className="text-gray-500">Loading employees...</p>

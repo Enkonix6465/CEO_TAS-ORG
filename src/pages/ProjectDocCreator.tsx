@@ -12,7 +12,36 @@ import "react-quill/dist/quill.snow.css";
 // Import ReactQuill directly since warning is handled globally
 import ReactQuill from "react-quill";
 
-// Simplified wrapper component for ReactQuill with SSR protection
+class QuillErrorBoundary extends React.Component<
+  { children: React.ReactNode; value: string; onChange: (v: string) => void },
+  { hasError: boolean }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error) {
+    console.error("QuillEditor render error, using fallback editor:", error);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <textarea
+          value={this.props.value || ""}
+          onChange={(e) => this.props.onChange(e.target.value)}
+          className="w-full h-full min-h-[320px] p-4 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+          placeholder="Start writing your document..."
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// Simplified wrapper component for ReactQuill with SSR & error protection
 const QuillEditor = React.forwardRef<ReactQuill, any>((props, ref) => {
   const [mounted, setMounted] = useState(false);
 
@@ -34,7 +63,11 @@ const QuillEditor = React.forwardRef<ReactQuill, any>((props, ref) => {
     );
   }
 
-  return <ReactQuill ref={ref} {...props} />;
+  return (
+    <QuillErrorBoundary value={props.value} onChange={props.onChange}>
+      <ReactQuill ref={ref} {...props} />
+    </QuillErrorBoundary>
+  );
 });
 
 QuillEditor.displayName = 'QuillEditor';
@@ -598,16 +631,16 @@ const ProjectDocCreator = () => {
     }
   };
 
-  const filteredDocuments = documents.filter((doc) =>
-    searchTerm
-      ? doc.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        doc.htmlContent?.toLowerCase().includes(searchTerm.toLowerCase())
-      : true
+  const filteredDocuments = (documents || []).filter((doc) =>
+    doc && (searchTerm
+      ? (doc.title || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (doc.htmlContent || "").toLowerCase().includes(searchTerm.toLowerCase())
+      : true)
   );
 
-  const filteredTemplates = templates.filter(template =>
+  const filteredTemplates = (templates || []).filter(template =>
     docTypeFilter === "all" || 
-    template.category.toLowerCase() === docTypeFilter.toLowerCase()
+    (template?.category || "").toLowerCase() === docTypeFilter.toLowerCase()
   );
 
   const filterContent = (
@@ -958,7 +991,7 @@ const ProjectDocCreator = () => {
                       <div className="flex flex-wrap items-center gap-6 text-sm text-slate-600 dark:text-slate-400">
                         <div className="flex items-center gap-2">
                           <Briefcase className="w-4 h-4" />
-                          <span>Project: {selectedProject.name}</span>
+                          <span>Project: {selectedProject?.name || "Untitled Project"}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />

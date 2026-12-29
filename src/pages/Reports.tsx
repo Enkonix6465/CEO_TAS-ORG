@@ -205,14 +205,29 @@ const Reports = () => {
 
         newData.trends = last7Days.map((date, index) => {
           const dayTasks = data.filter(t => {
-            const taskDate = new Date(t.created_at?.toDate?.() || t.created_at || date);
-            return taskDate.toISOString().split('T')[0] === date;
+            try {
+              const raw = t?.created_at;
+              let taskDate: Date;
+              if (typeof raw?.toDate === 'function') {
+                taskDate = raw.toDate();
+              } else if (typeof raw?.seconds === 'number') {
+                taskDate = new Date(raw.seconds * 1000);
+              } else if (raw) {
+                taskDate = new Date(raw);
+              } else {
+                return false;
+              }
+              if (isNaN(taskDate.getTime())) return false;
+              return taskDate.toISOString().split('T')[0] === date;
+            } catch {
+              return false;
+            }
           });
           return {
             name: `Day ${index + 1}`,
             date,
             tasks: dayTasks.length,
-            completed: dayTasks.filter(t => t.status === 'completed' || t.progress_status === 'completed').length,
+            completed: dayTasks.filter(t => t?.status === 'completed' || t?.progress_status === 'completed').length,
           };
         });
       }
