@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { collection, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { motion, AnimatePresence } from "framer-motion";
@@ -56,7 +57,26 @@ const CustomTooltip: React.FC<{ performanceData: any; children: React.ReactNode 
   );
 };
 
+const parseSafeDate = (val: any): Date | null => {
+  if (!val) return null;
+  try {
+    if (typeof val?.toDate === "function") {
+      const d = val.toDate();
+      return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+    }
+    if (typeof val?.seconds === "number") {
+      const d = new Date(val.seconds * 1000);
+      return !isNaN(d.getTime()) ? d : null;
+    }
+    const d = new Date(val);
+    return !isNaN(d.getTime()) ? d : null;
+  } catch {
+    return null;
+  }
+};
+
 const Analytics = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
@@ -267,7 +287,7 @@ const Analytics = () => {
         reassign_history = [],
       } = task;
 
-      const completeDate = progress_updated_at?.toDate?.() || new Date();
+      const completeDate = parseSafeDate(progress_updated_at) || new Date();
       const dateKey = completeDate.toISOString().split("T")[0];
       const monthKey = completeDate.toISOString().slice(0, 7);
 
@@ -486,32 +506,27 @@ const Analytics = () => {
       });
 
       const lateTasks = completedTasks.filter((t) => {
-        if (!t.progress_updated_at || !t.due_date) return false;
-        const completedDate = t.progress_updated_at.toDate
-          ? t.progress_updated_at.toDate()
-          : new Date(t.progress_updated_at);
-        const dueDate = new Date(t.due_date);
+        const completedDate = parseSafeDate(t?.progress_updated_at);
+        const dueDate = parseSafeDate(t?.due_date || t?.dueDate);
+        if (!completedDate || !dueDate) return false;
         return completedDate > dueDate;
       });
 
       const onTimeTasks = completedTasks.filter((t) => {
-        if (!t.progress_updated_at || !t.due_date) return false;
-        const completedDate = t.progress_updated_at.toDate
-          ? t.progress_updated_at.toDate()
-          : new Date(t.progress_updated_at);
-        const dueDate = new Date(t.due_date);
+        const completedDate = parseSafeDate(t?.progress_updated_at);
+        const dueDate = parseSafeDate(t?.due_date || t?.dueDate);
+        if (!completedDate || !dueDate) return false;
         return completedDate <= dueDate;
       });
 
       const avgDelayDays =
         lateTasks.length > 0
           ? lateTasks.reduce((acc, task) => {
-              const completedDate = task.progress_updated_at.toDate
-                ? task.progress_updated_at.toDate()
-                : new Date(task.progress_updated_at);
-              const dueDate = new Date(task.due_date);
+              const completedDate = parseSafeDate(task?.progress_updated_at);
+              const dueDate = parseSafeDate(task?.due_date || task?.dueDate);
+              if (!completedDate || !dueDate) return acc;
               const delayDays = Math.ceil(
-                ((completedDate as any) - (dueDate as any)) / (1000 * 60 * 60 * 24)
+                (completedDate.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24)
               );
               return acc + delayDays;
             }, 0) / lateTasks.length
@@ -623,9 +638,7 @@ const Analytics = () => {
     const dateStr = date.toISOString().split("T")[0];
 
     const dayCompleted = tasks.filter((t) => {
-      const completedAt = t.progress_updated_at?.toDate
-        ? t.progress_updated_at.toDate()
-        : null;
+      const completedAt = parseSafeDate(t?.progress_updated_at);
       return (
         completedAt &&
         completedAt.toISOString().split("T")[0] === dateStr &&
@@ -634,10 +647,8 @@ const Analytics = () => {
     }).length;
 
     const dayCreated = tasks.filter((t) => {
-      const createdAt = t.created_at?.toDate
-        ? t.created_at.toDate()
-        : new Date(t.created_at);
-      return createdAt.toISOString().split("T")[0] === dateStr;
+      const createdAt = parseSafeDate(t?.created_at);
+      return createdAt ? createdAt.toISOString().split("T")[0] === dateStr : false;
     }).length;
 
     performanceTrends.push({
@@ -655,9 +666,10 @@ const Analytics = () => {
   // Department performance
   const departmentData: Record<string, any> = {};
   individualPerformance.forEach((emp) => {
-    if (!departmentData[emp.department]) {
-      departmentData[emp.department] = {
-        name: emp.department,
+    const deptName = emp?.department || "Unassigned";
+    if (!departmentData[deptName]) {
+      departmentData[deptName] = {
+        name: deptName,
         employees: 0,
         totalTasks: 0,
         completedTasks: 0,
@@ -666,11 +678,11 @@ const Analytics = () => {
       };
     }
 
-    departmentData[emp.department].employees += 1;
-    departmentData[emp.department].totalTasks += emp.totalTasks;
-    departmentData[emp.department].completedTasks += emp.completedTasks;
-    departmentData[emp.department].overdueTasks += emp.overdueTasks;
-    departmentData[emp.department].avgPerformance += emp.performanceScore;
+    departmentData[deptName].employees += 1;
+    departmentData[deptName].totalTasks += emp.totalTasks;
+    departmentData[deptName].completedTasks += emp.completedTasks;
+    departmentData[deptName].overdueTasks += emp.overdueTasks;
+    departmentData[deptName].avgPerformance += emp.performanceScore;
   });
 
   Object.values(departmentData).forEach((dept: any) => {

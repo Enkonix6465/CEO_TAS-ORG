@@ -491,6 +491,16 @@ const KanbanPage = () => {
       return;
     }
 
+    if (!newTaskForm.assigned_to || !newTaskForm.assigned_to.trim()) {
+      toast.error("Please select an assignee");
+      return;
+    }
+
+    if (!newTaskForm.project_id || !newTaskForm.project_id.trim()) {
+      toast.error("Please select a project");
+      return;
+    }
+
     try {
       if (!db) {
         throw new Error("Database connection not available");
@@ -1731,11 +1741,12 @@ const KanbanPage = () => {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Assign To
+                    Assign To *
                   </label>
                   <select
                     value={newTaskForm.assigned_to}
                     onChange={(e) => setNewTaskForm(prev => ({ ...prev, assigned_to: e.target.value }))}
+                    required
                     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                   >
                     <option value="">👤 Select team member...</option>
@@ -1750,11 +1761,12 @@ const KanbanPage = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                      Project
+                      Project *
                     </label>
                     <select
                       value={newTaskForm.project_id}
                       onChange={(e) => setNewTaskForm(prev => ({ ...prev, project_id: e.target.value }))}
+                      required
                       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                     >
                       <option value="">📁 Select project...</option>

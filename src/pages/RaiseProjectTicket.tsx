@@ -17,7 +17,11 @@ export default function RaiseProjectTicket() {
   const auth = getAuth();
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
   const [projects, setProjects] = useState<Array<any>>([]);
+  const [employees, setEmployees] = useState<Array<any>>([]);
+  const [teams, setTeams] = useState<Array<any>>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>("");
+  const [selectedTeamId, setSelectedTeamId] = useState<string>("");
   const [projectDetails, setProjectDetails] = useState<any>(null);
 
   const [title, setTitle] = useState("");
@@ -34,13 +38,29 @@ export default function RaiseProjectTicket() {
     return unsubscribe;
   }, [auth]);
 
-  // Fetch all projects
+  // Fetch all projects, employees, and teams
   useEffect(() => {
     (async () => {
       try {
-        const snap = await getDocs(collection(db, "projects"));
+        const [projSnap, empSnap, teamSnap] = await Promise.all([
+          getDocs(collection(db, "projects")),
+          getDocs(collection(db, "employees")),
+          getDocs(collection(db, "teams")),
+        ]);
         setProjects(
-          snap.docs.map((d) => ({
+          projSnap.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          }))
+        );
+        setEmployees(
+          empSnap.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          }))
+        );
+        setTeams(
+          teamSnap.docs.map((d) => ({
             id: d.id,
             ...d.data(),
           }))
@@ -86,6 +106,10 @@ export default function RaiseProjectTicket() {
       toast.error("Please fill all required fields.");
       return;
     }
+    if (!selectedAssigneeId && !selectedTeamId) {
+      toast.error("Please assign the ticket to a user or team.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -106,6 +130,15 @@ export default function RaiseProjectTicket() {
       const sequenceNumber = matchingTickets.length + 1;
       const projectTicketId = `${initials}-${sequenceNumber}`;
 
+      const selectedEmployee = employees.find((e) => e.id === selectedAssigneeId);
+      const selectedTeam = teams.find((t) => t.id === selectedTeamId);
+      const resolvedTeamLeadId =
+        selectedAssigneeId ||
+        selectedTeam?.teamLeadId ||
+        selectedTeam?.created_by ||
+        projectDetails?.created_by ||
+        null;
+
       // Create the ticket
       const docRef = await addDoc(collection(db, "raiseTickets"), {
         title,
@@ -118,7 +151,11 @@ export default function RaiseProjectTicket() {
         createdByName:
           currentUser.displayName || currentUser.email || "Unknown",
         projectId: selectedProjectId,
-        teamLeadId: projectDetails?.created_by || null,
+        teamLeadId: resolvedTeamLeadId,
+        assigned_to: selectedAssigneeId || null,
+        assigned_to_name: selectedEmployee?.name || selectedEmployee?.email || null,
+        teamId: selectedTeamId || projectDetails?.teamId || null,
+        teamName: selectedTeam?.teamName || null,
         comments: [],
         review: "",
         projectTicketId, // ✅ include the custom ticket id
@@ -137,6 +174,8 @@ export default function RaiseProjectTicket() {
       setPriority("Medium");
       setDueDate("");
       setSelectedProjectId("");
+      setSelectedAssigneeId("");
+      setSelectedTeamId("");
       setProjectDetails(null);
     } catch (err) {
       console.error(err);
@@ -208,6 +247,40 @@ export default function RaiseProjectTicket() {
                 rows={4}
                 required
               />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-medium text-gray-900 dark:text-purple-100">Assign To User</label>
+                <select
+                  value={selectedAssigneeId}
+                  onChange={(e) => setSelectedAssigneeId(e.target.value)}
+                  className="w-full border border-gray-200 dark:border-purple-500/30 px-3 py-2 rounded mt-1 bg-white dark:bg-black/95 text-gray-900 dark:text-purple-100"
+                >
+                  <option value="">-- Select user --</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name || emp.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-medium text-gray-900 dark:text-purple-100">Assign To Team</label>
+                <select
+                  value={selectedTeamId}
+                  onChange={(e) => setSelectedTeamId(e.target.value)}
+                  className="w-full border border-gray-200 dark:border-purple-500/30 px-3 py-2 rounded mt-1 bg-white dark:bg-black/95 text-gray-900 dark:text-purple-100"
+                >
+                  <option value="">-- Select team --</option>
+                  {teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.teamName || team.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>

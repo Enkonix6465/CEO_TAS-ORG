@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   collection,
   getDocs,
@@ -33,9 +35,13 @@ import {
   MoreHorizontal,
   Building2,
   Layers3,
+  Edit2,
+  Trash2,
+  X,
 } from "lucide-react";
 
 export default function ProjectDashboard() {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -46,6 +52,8 @@ export default function ProjectDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [activeMenuProjectId, setActiveMenuProjectId] = useState<string | null>(null);
+  const [editingProject, setEditingProject] = useState<any | null>(null);
   const [newProject, setNewProject] = useState({
     name: '',
     description: '',
@@ -473,13 +481,73 @@ export default function ProjectDashboard() {
                             </div>
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <button className="group/btn p-3 bg-gradient-to-br from-slate-50/90 to-purple-50/80 dark:from-slate-700/90 dark:to-purple-800/60 backdrop-blur-sm rounded-xl hover:from-purple-100/90 hover:to-indigo-100/80 dark:hover:from-purple-700/80 dark:hover:to-indigo-700/60 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-110">
+                        <div className="flex gap-2 relative">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/project/${project.id}`);
+                            }}
+                            title="View Project Details"
+                            className="group/btn p-3 bg-gradient-to-br from-slate-50/90 to-purple-50/80 dark:from-slate-700/90 dark:to-purple-800/60 backdrop-blur-sm rounded-xl hover:from-purple-100/90 hover:to-indigo-100/80 dark:hover:from-purple-700/80 dark:hover:to-indigo-700/60 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-110"
+                          >
                             <Eye className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover/btn:text-purple-600 dark:group-hover/btn:text-purple-300 transition-colors" />
                           </button>
-                          <button className="group/btn p-3 bg-gradient-to-br from-slate-50/90 to-purple-50/80 dark:from-slate-700/90 dark:to-purple-800/60 backdrop-blur-sm rounded-xl hover:from-purple-100/90 hover:to-indigo-100/80 dark:hover:from-purple-700/80 dark:hover:to-indigo-700/60 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-110">
-                            <MoreHorizontal className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover/btn:text-purple-600 dark:group-hover/btn:text-purple-300 transition-colors" />
-                          </button>
+                          <div className="relative">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuProjectId(
+                                  activeMenuProjectId === project.id ? null : project.id
+                                );
+                              }}
+                              title="Project Actions"
+                              className="group/btn p-3 bg-gradient-to-br from-slate-50/90 to-purple-50/80 dark:from-slate-700/90 dark:to-purple-800/60 backdrop-blur-sm rounded-xl hover:from-purple-100/90 hover:to-indigo-100/80 dark:hover:from-purple-700/80 dark:hover:to-indigo-700/60 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-110"
+                            >
+                              <MoreHorizontal className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover/btn:text-purple-600 dark:group-hover/btn:text-purple-300 transition-colors" />
+                            </button>
+                            {activeMenuProjectId === project.id && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute right-0 mt-2 w-40 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-purple-500/30 shadow-xl z-30 py-1"
+                              >
+                                <button
+                                  onClick={() => {
+                                    setEditingProject({
+                                      id: project.id,
+                                      name: project.name || "",
+                                      description: project.description || "",
+                                      startDate: project.startDate || "",
+                                      deadline: project.deadline || "",
+                                      teamId: project.teamId || "",
+                                    });
+                                    setActiveMenuProjectId(null);
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2"
+                                >
+                                  <Edit2 className="w-4 h-4 text-purple-500" />
+                                  Edit Project
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    setActiveMenuProjectId(null);
+                                    if (!window.confirm(`Delete project "${project.name}"?`)) return;
+                                    try {
+                                      await deleteDoc(doc(db, "projects", project.id));
+                                      setProjects((prev: any[]) => prev.filter((p) => p.id !== project.id));
+                                      toast.success("Project deleted successfully");
+                                    } catch (err) {
+                                      console.error("Failed to delete project:", err);
+                                      toast.error("Failed to delete project");
+                                    }
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                  Delete Project
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -754,6 +822,118 @@ export default function ProjectDashboard() {
                 className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Create Project
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Project Modal */}
+      {editingProject && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 max-w-md w-full shadow-2xl border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                Edit Project
+              </h3>
+              <button
+                onClick={() => setEditingProject(null)}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Project Name *
+                </label>
+                <input
+                  type="text"
+                  value={editingProject.name}
+                  onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Description
+                </label>
+                <textarea
+                  value={editingProject.description}
+                  onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={editingProject.startDate}
+                    onChange={(e) => setEditingProject({ ...editingProject, startDate: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Deadline
+                  </label>
+                  <input
+                    type="date"
+                    value={editingProject.deadline}
+                    onChange={(e) => setEditingProject({ ...editingProject, deadline: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Team
+                </label>
+                <select
+                  value={editingProject.teamId}
+                  onChange={(e) => setEditingProject({ ...editingProject, teamId: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">Select a team</option>
+                  {teams.map((team: any) => (
+                    <option key={team.id} value={team.id}>{team.teamName}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setEditingProject(null)}
+                className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={!editingProject.name.trim()}
+                onClick={async () => {
+                  try {
+                    const { id, ...updates } = editingProject;
+                    await updateDoc(doc(db, "projects", id), updates);
+                    setProjects((prev: any[]) =>
+                      prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
+                    );
+                    toast.success("Project updated successfully");
+                    setEditingProject(null);
+                  } catch (err) {
+                    console.error("Failed to update project:", err);
+                    toast.error("Failed to update project");
+                  }
+                }}
+                className="flex-1 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all disabled:opacity-50"
+              >
+                Save Changes
               </button>
             </div>
           </div>

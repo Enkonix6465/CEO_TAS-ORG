@@ -48,9 +48,12 @@ class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
-      const isNetworkError = this.state.error?.message?.includes('Failed to fetch') ||
-                            this.state.error?.message?.includes('NetworkError') ||
-                            this.state.error?.name === 'TypeError';
+      const msg = this.state.error?.message || '';
+      const isNetworkError =
+        msg.includes('Failed to fetch') ||
+        msg.includes('NetworkError') ||
+        msg.includes('Network request failed') ||
+        msg.includes('ERR_NETWORK');
 
       return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
