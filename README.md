@@ -2,8 +2,6 @@
 
 Executive web application for the **Task & Project Management (TAS)** platform. Provides leadership with organization-wide visibility into project health, Kanban delivery workflows, performance analytics, operational reporting, team lead assignments, and escalated project tickets.
 
-> **Platform Context:** One of three internal frontend portals in the TAS platform (`CEO_TAS-ORG`, `EMP_TAS-ORG`, `ADMIN_TAS-ORG`), backed by shared Firebase Authentication and Cloud Firestore services.
-
 ---
 
 ## Architecture & Tech Stack
